@@ -1,6 +1,6 @@
 # Il gran pasticcio
 
-App per votare i pasticci portati dagli amici. Ognuno, dal suo telefono, mette in ordine i pasticci per 6 criteri. L'app calcola una classifica comune e confronta i voti.
+App per votare i pasticci portati dagli amici. Ognuno, dal suo telefono, mette in ordine i pasticci per 6 criteri. L'app calcola una classifica comune e confronta i risultati dei diversi criteri. I voti dei singoli non si vedono.
 
 **Aprila qui: https://abaggio-ocacode.github.io/gran-pasticcio/**
 

@@ -115,15 +115,6 @@ select{width:100%;height:50px;border-radius:14px;background:var(--bianco) url("d
 @keyframes filo{to{stroke-dashoffset:0}}
 .fili text{fill:var(--bianco);font:700 14px "Figtree Variable"}
 .fili .p{font:400 19px var(--display)}
-.mappa{background:var(--bianco);color:var(--testo);border-radius:16px;padding:10px 8px;margin-top:12px}
-.mappa table{border-collapse:separate;border-spacing:2px;width:100%;table-layout:fixed}
-.mappa th{font-size:12px;font-weight:700;height:26px}
-.mappa th:first-child{width:36px}
-.mappa th img{width:30px;height:30px;object-fit:cover;display:block}
-.mappa th img.foto{border-radius:8px}
-.mappa td{height:34px;text-align:center;font-weight:800;border-radius:7px;font-size:15px}
-.mappa .suo{background:var(--pasta)}.mappa .suo img{width:26px;height:26px;display:block;margin:0 auto}
-.palati{margin-top:16px;display:grid;gap:10px}
 .sez{font-size:24px;margin-top:8px}
 
 .stato{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 14px;margin-top:8px;border-radius:14px;background:var(--smalto-scuro);font-weight:600;font-size:15px;text-align:left}
@@ -232,7 +223,7 @@ function ricevi(k,t,v){if(!(t>(S.r[k]||0))||t>Date.now()+864e5||!buono(k,v))retu
   else if(v)past(id).foto=v;else delete past(id).foto;
   S.r[k]=t;salva();rinfresca()}
 let tr;function rinfresca(){clearTimeout(tr);tr=setTimeout(()=>{if(vista==='home'){const y=$('.scorri').scrollTop;app.classList.add('fermi');home();$('.scorri').scrollTop=y}
-  else if(vista==='risultati'){if(!votato().length)home();else if(!['SELECT'].includes(document.activeElement.tagName))corpo()}},150)}
+  else if(vista==='risultati'){if(votato().length<MINIMO)home();else if(!['SELECT'].includes(document.activeElement.tagName))corpo()}},150)}
 async function collega(cod){if(Rete)Rete.chiudi();const enc=new TextEncoder();
   const R=Rete={vivo:true,ok:{},cli:[],manda(k){this.cli.forEach(c=>c.manda(k))},chiudi(){this.vivo=false;this.cli.forEach(c=>c.chiudi())},
     su(){return this.cli.some(c=>c.pronto)},attesa(){return Object.keys(S.r).filter(k=>!this.cli.some(c=>c.pronto&&(c.visti[k]||0)>=S.r[k])).length},sveglia(){this.cli.forEach(c=>c.sveglia())}};
@@ -300,7 +291,6 @@ function classifica(crit,chi=votato()){ // crit null = totale
   return r}
 // solo i pasticci presenti in entrambe le classifiche, con le posizioni ricalcolate
 function comuni(a,b){const f=(x,y)=>{const z=x.filter(i=>y.some(j=>j.id===i.id));return z.map(i=>({...i,pos:1+z.filter(j=>j.pos<i.pos).length}))};return[f(a,b),f(b,a)]}
-const ordineDi=(chi,crit)=>(chi==='tutti'?classifica(crit):classifica(crit,[vot(chi)])).filter(x=>x.n);
 function accordo(a,b){[a,b]=comuni(a,b);const pb=Object.fromEntries(b.map(x=>[x.id,x.pos]));let k=0,t=0;
   for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){t++;if(Math.sign(a[i].pos-a[j].pos)===Math.sign(pb[a[i].id]-pb[a[j].id]))k++}
   return{k,t,q:t?k/t:1}}
@@ -340,7 +330,7 @@ function home(){vista='home';const f=votato().length,t=S.votanti.length;
   <div style="display:flex;align-items:center;justify-content:space-between"><h2 class="domanda">${f===t?'Hanno votato tutti':'A chi tocca votare?'}</h2><button class="tondo" id="mod" aria-label="Modifica nomi, foto e voti">${I.matita}</button></div>
   <button id="tav"></button>
   <ul class="piatti">${S.votanti.map(v=>{const ok=S.voti[v.id],b=S.bozza&&S.bozza.chi===v.id;return `<li><button class="piatto ${ok?'fatto':''} ${ultimo===v.id?'nuovo':''}" data-v="${v.id}"><i aria-hidden="true">${esc(sigla(v.nome))}${ok?`<b>${I.ok}</b>`:''}</i>${esc(v.nome)}<small>${ok?'Ha votato':b?'Da finire':'&nbsp;'}</small></button></li>`}).join('')}</ul></div>
-  <button class="cta" id="ris" ${f?'':'disabled'}>${f===t?(S.premiato?'Vedi la classifica':'Scopri chi ha vinto'):f?`Hanno votato ${f} su ${t}`:'La classifica si apre dopo i voti'}</button></main>`;
+  <button class="cta" id="ris" ${f>=MINIMO||f===t?'':'disabled'}>${f===t?(S.premiato?'Vedi la classifica':'Scopri chi ha vinto'):f>=MINIMO?`Hanno votato ${f} su ${t}`:f?`Classifica nascosta: ${f} su ${t} hanno votato`:'La classifica si apre dopo i voti'}</button></main>`;
   ultimo=null;setTimeout(()=>app.classList.remove('fermi'),80);mostraStato();$('#tav').onclick=()=>S.tav?invita():benvenuto();
   $('#mod').onclick=modifica;
   $$('[data-v]').forEach(b=>b.onclick=()=>{const v=vot(b.dataset.v);
@@ -425,8 +415,9 @@ function pioggia(){if(calmo())return;const c=document.createElement('canvas'),d=
     t-t0<6000&&c.isConnected?requestAnimationFrame(f):c.remove()})(t0)}
 
 /* ---------- risultati ---------- */
-let scheda='classifica',filtro=null,A=null,Bb='tutti';
-const nomeChi=x=>x==='tutti'?'tutta la tavola':vot(x).nome;
+let scheda='classifica',filtro=null,A='gusto',Bb='';
+const nomeCl=x=>x?CRIT.find(c=>c.id===x).n:'Totale';
+const MINIMO=3; // sotto i 3 voti la classifica direbbe chi ha votato cosa
 const filtri=()=>`<div class="filtri">${[{id:'',n:'Totale',i:'coppa'},...CRIT].map(c=>`<button data-f="${c.id}" aria-pressed="${(filtro||'')===c.id}"><img src="${IMG[c.i||c.id]}" alt="">${c.n}</button>`).join('')}</div>`;
 function risultati(){vista='risultati';
   app.innerHTML=`<main class="schermo entra"><div class="barra"><button class="tondo" id="ind" aria-label="Torna ai votanti">${I.indietro}</button><div class="schede" role="tablist">${[['classifica','Classifica'],['confronto','Confronto']].map(([k,n])=>`<button role="tab" data-s="${k}" aria-selected="${scheda===k}">${n}</button>`).join('')}</div><button class="tondo" id="man" aria-label="Condividi la classifica">${I.manda}</button></div>${filtri()}<div class="scorri" id="corpo"></div></main>`;
@@ -435,6 +426,7 @@ function risultati(){vista='risultati';
   $$('[data-f]').forEach(b=>b.onclick=()=>{filtro=b.dataset.f||null;$$('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));b.scrollIntoView({inline:'center',block:'nearest',behavior:calmo()?'auto':'smooth'});corpo()});
   corpo(true)}
 function corpo(nuovo){const c=$('#corpo');ridisponi=null;if(nuovo){c.innerHTML='';c.scrollTop=0}
+  $('.filtri').style.display=scheda==='confronto'?'none':'';
   scheda==='classifica'?corpoClassifica(c):corpoConfronto(c)}
 const parziale=()=>{const m=S.votanti.length-votato().length;return m?`<p class="avviso">Classifica parziale: ${m===1?'manca un voto':`mancano ${m} voti`}.</p>`:''};
 function corpoClassifica(c){const cl=classifica(filtro),primi=cl.filter(x=>x.pos===1),p=past(cl[0].id),dove=filtro?CRIT.find(x=>x.id===filtro).n:'Totale';
@@ -444,27 +436,21 @@ function corpoClassifica(c){const cl=classifica(filtro),primi=cl.filter(x=>x.pos
   $('#riv').onclick=premia;$('#riv').style.display=votato().length===S.votanti.length?'':'none';
   cl.forEach(r=>{$(`.sugo [data-id="${r.id}"] .pt`,c).innerHTML=r.n?`${virg(r.pt)}<small>su 10</small>`:'–<small>senza voti</small>'});
   ridisponi=()=>disponi($('.sugo',c),cl.map(x=>x.id),58,cl.map(x=>x.pos));ridisponi()}
-function corpoConfronto(c){const vs=votato();if(!A||!S.voti[A])A=vs[0].id;if(Bb!=='tutti'&&!S.voti[Bb])Bb='tutti';
-  const opz=(s,tutti)=>(tutti?`<option value="tutti" ${s==='tutti'?'selected':''}>Tutta la tavola</option>`:'')+vs.map(v=>`<option value="${v.id}" ${s===v.id?'selected':''}>${esc(v.nome)}</option>`).join('');
-  const oa=ordineDi(A,filtro),ob=ordineDi(Bb,filtro),[a,b]=comuni(oa,ob),fuori=S.pasticci.filter(p=>!a.some(x=>x.id===p.id)),ac=accordo(a,b),pb=Object.fromEntries(b.map((x,i)=>[x.id,{i,pos:x.pos}]));
+// confronta le classifiche di gruppo: i voti dei singoli non si mostrano mai
+function corpoConfronto(c){
+  const opz=s=>[{id:'',n:'Totale'},...CRIT].map(x=>`<option value="${x.id}" ${s===x.id?'selected':''}>${x.n}</option>`).join('');
+  const [a,b]=comuni(classifica(A||null).filter(x=>x.n),classifica(Bb||null).filter(x=>x.n)),ac=accordo(a,b),pb=Object.fromEntries(b.map((x,i)=>[x.id,{i,pos:x.pos}]));
   const lit=a.map(x=>({id:x.id,da:x.pos,al:pb[x.id].pos,d:Math.abs(x.pos-pb[x.id].pos)})).sort((x,y)=>y.d-x.d)[0]||{d:0};
   const q=ac.q,W=Math.min(520,innerWidth)-32,R=46,x1=86,x2=W-86;
   const im=(id,x,y)=>{const p=past(id);return `<image href="${p.foto||IMG[id]}" x="${x}" y="${y-17}" width="34" height="34" preserveAspectRatio="xMidYMid slice"/>`};
-  const titolo=A===Bb?'Stessa persona':q===1?'Identici':q>=.75?'Quasi gemelli':q>=.55?'Ci si può ragionare':q>=.35?'Gusti diversi':'Agli opposti';
-  // matrice
-  const fin=classifica(filtro),blu=['#102566','#1B3A9C','#4A69CB','#8299E0','#B0C0EF','#D3DDF5','#ECF1FC'];
-  const per=Object.fromEntries(vs.map(v=>[v.id,Object.fromEntries(ordineDi(v.id,filtro).map(x=>[x.id,x.pos]))]));
-  const sint=vs.map(v=>({n:v.nome,k:accordo(ordineDi(v.id,filtro),fin.filter(x=>x.n)).q})),mx=Math.max(...sint.map(x=>x.k)),mn=Math.min(...sint.map(x=>x.k));
-  const nomi=k=>new Intl.ListFormat('it').format(sint.filter(x=>x.k===k).map(x=>x.n));
-  c.innerHTML=`${parziale()}<div class="coppia"><label>Classifica di<select id="sa">${opz(A)}</select></label><label>a confronto con<select id="sb">${opz(Bb,true)}</select></label></div>
-  <div class="accordo"><h2>${titolo}</h2><p>D’accordo al ${Math.round(q*100)}%: su ${ac.t} coppie di pasticci, ${ac.k} nello stesso ordine. ${lit.d>1?`Lo scontro è su ${esc(past(lit.id).nome)}: ${lit.da}º per ${esc(nomeChi(A))}, ${lit.al}º per ${esc(nomeChi(Bb))}.`:''}</p>${fuori.length?`<p>Fuori dal confronto: ${esc(lista(fuori.map(p=>p.nome)))}, perché chi l’ha fatto non lo vota.</p>`:''}</div>
+  const titolo=A===Bb?'La stessa classifica':q===1?'Identiche':q>=.75?'Molto simili':q>=.55?'Abbastanza simili':q>=.35?'Piuttosto diverse':'Agli opposti';
+  c.innerHTML=`${parziale()}<div class="coppia"><label>Classifica<select id="sa">${opz(A)}</select></label><label>a confronto con<select id="sb">${opz(Bb)}</select></label></div>
+  <div class="accordo"><h2>${titolo}</h2><p>${A===Bb?'Scegli due classifiche diverse per confrontarle.':`Uguali al ${Math.round(q*100)}%: su ${ac.t} coppie di pasticci, ${ac.k} nello stesso ordine.${lit.d>1?` Il salto più grande è di ${esc(past(lit.id).nome)}: ${lit.da}º in ${nomeCl(A)}, ${lit.al}º in ${nomeCl(Bb)}.`:''}`}</p></div>
   <svg class="fili" viewBox="0 0 ${W} ${R*a.length}" role="img" aria-label="Posizioni a confronto: ${a.map(x=>`${esc(past(x.id).nome)} ${x.pos} e ${pb[x.id].pos}`).join(', ')}">
   ${a.map((x,i)=>{const y=i*R+R/2,z=pb[x.id].i*R+R/2,m=(x1+x2)/2,f=x.id===lit.id&&lit.d>1;return `<path pathLength="1" d="M${x1} ${y}C${m} ${y} ${m} ${z} ${x2} ${z}" stroke="${f?'#F2A93B':'#A9BBF0'}" stroke-width="${f?7:3.5}"/>`}).join('')}
   ${a.map((x,i)=>`<text class="p" x="12" y="${i*R+R/2+7}" text-anchor="middle">${x.pos}</text>${im(x.id,36,i*R+R/2)}`).join('')}
   ${b.map((x,i)=>`${im(x.id,W-70,i*R+R/2)}<text class="p" x="${W-12}" y="${i*R+R/2+7}" text-anchor="middle">${x.pos}</text>`).join('')}</svg>
-  <h2 class="sez">Tutti i voti</h2><p class="nota" style="margin:6px 0 0">In che posizione ognuno ha messo ogni pasticcio. Più scuro, più in alto. Il cuoco segna chi l’ha fatto.</p>
-  <div class="mappa"><table><tr><th><span class="voce">Pasticcio</span></th>${vs.map(v=>`<th aria-label="${esc(v.nome)}">${esc(sigla(v.nome))}</th>`).join('')}</tr>${fin.map(r=>`<tr><th aria-label="${esc(past(r.id).nome)}">${foto(past(r.id))}</th>${vs.map(v=>{const k=per[v.id][r.id];if(!k)return `<td class="suo" aria-label="${suo(v.id,r.id)?'fatto da '+esc(v.nome):'non votato'}">${suo(v.id,r.id)?`<img src="${IMG.filosofia}" alt="">`:'–'}</td>`;return `<td style="background:${blu[k-1]};color:${k<4?'#fff':'#102566'}">${k}</td>`}).join('')}</tr>`).join('')}</table></div>
-  ${vs.length>1&&mx!==mn?`<div class="palati"><p><strong>Più in linea con la tavola:</strong> ${esc(nomi(mx))}.</p><p><strong>Bastian contrario:</strong> ${esc(nomi(mn))}.</p></div>`:''}`;
+  <p class="nota">I voti dei singoli sono segreti: qui vedi solo le classifiche di tutta la tavola.</p>`;
   $('#sa').onchange=e=>{A=e.target.value;corpo()};$('#sb').onchange=e=>{Bb=e.target.value;corpo()}}
 function condividi(){const r=(t,cl)=>t+'\n'+cl.map(x=>`${x.pos}. ${past(x.id).nome} ${past(x.id).autori.length?` di ${autori(past(x.id))}`:''} (${virg(x.pt)} su 10)`).join('\n');
   const m=S.votanti.length-votato().length;
