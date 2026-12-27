@@ -1,0 +1,6 @@
+sorgenti/android/out/
+sorgenti/android/assets/
+*.jks
+*.keystore
+*.idsig
+__pycache__/
