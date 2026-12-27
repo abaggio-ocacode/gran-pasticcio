@@ -19,7 +19,7 @@ self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('pasticcio-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // prima la rete, così gli aggiornamenti arrivano; senza rete, la copia salvata
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
-  e.respondWith(fetch(e.request).catch(()=>caches.match(e.request.mode==='navigate'?'./':e.request)))});
+  e.respondWith((e.request.mode==='navigate'?fetch(e.request.url,{cache:'no-cache'}):fetch(e.request)).catch(()=>caches.match(e.request.mode==='navigate'?'./':e.request)))});
 ''' % hashlib.sha256(sito.encode()).hexdigest()[:10]
 (Q.parent/'sw.js').write_text(sw)
 (Q/'android/assets').mkdir(exist_ok=True); (Q/'android/assets/index.html').write_text(s)

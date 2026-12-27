@@ -2868,5 +2868,9 @@ addEventListener('resize',()=>{if(vista==='risultati'&&scheda==='confronto')retu
 function avvia(){const h=pulisci(location.hash.slice(1));
   if(valido(h)&&h!==S.tav){if(S.tav)collega(S.tav);entra(h)}else{if(S.tav)collega(S.tav);S.tav||S.locale||votato().length||S.bozza?home():benvenuto()}}
 addEventListener('hashchange',avvia);document.fonts.ready.then(avvia);
-if(location.protocol==='https:'&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(location.protocol==='https:'&&'serviceWorker'in navigator){
+  // quando esce una versione nuova la pagina si aggiorna da sola, ma mai durante un voto
+  const c=navigator.serviceWorker,prima=!!c.controller;let nuova=false;const ricarica=()=>{if(nuova&&vista==='home'&&!dlg.open)location.reload()};
+  c.addEventListener('controllerchange',()=>{if(prima){nuova=true;ricarica()}});setInterval(ricarica,3000);
+  c.register('sw.js',{updateViaCache:'none'}).then(r=>{const u=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>document.hidden||u());setInterval(u,120000)}).catch(()=>{})}
 </script></body></html>
