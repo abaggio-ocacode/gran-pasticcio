@@ -1,6 +1,6 @@
 # Il gran pasticcio
 
-App per votare i pasticci portati dagli amici. Ognuno, dal suo telefono, mette in ordine i 7 pasticci per 6 criteri. L'app calcola una classifica comune e confronta i voti.
+App per votare i pasticci portati dagli amici. Ognuno, dal suo telefono, mette in ordine i pasticci per 6 criteri. L'app calcola una classifica comune e confronta i voti.
 
 **Aprila qui: https://abaggio-ocacode.github.io/gran-pasticcio/**
 
@@ -12,7 +12,7 @@ Voti, nomi e foto passano da due server MQTT pubblici e gratuiti (EMQX e HiveMQ)
 
 ## Punteggio
 
-Il primo posto vale 7 punti, l'ultimo 1. I sei criteri valgono uguale. A parità conta chi ha più primi posti, poi il gusto.
+Chi ha fatto un pasticcio non può votarlo e ordina solo gli altri. Ogni voto va da 10 (primo posto) a 1 (ultimo) e la classifica usa la media dei voti ricevuti. I sei criteri valgono uguale. A parità conta chi ha più primi posti, poi il gusto.
 
 ## Modificare l'app
 
